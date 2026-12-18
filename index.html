@@ -18,86 +18,35 @@ min-height:100vh;
 text-align:center;
 padding:25px 18px;
 }
-h1{
-letter-spacing:10px;
-text-shadow:0 0 20px #00aaff;
-}
-.sub{
-font-size:11px;
-letter-spacing:4px;
-color:#75bfe8;
-}
-#clock{
-margin-top:20px;
-color:#b8eaff;
-}
+h1{letter-spacing:10px;text-shadow:0 0 20px #00aaff}
+.sub{font-size:11px;letter-spacing:4px;color:#75bfe8}
+#clock{margin-top:20px;color:#b8eaff}
 .core{
-width:230px;
-height:230px;
-margin:55px auto 35px;
-border:2px solid #21baff;
-border-radius:50%;
-display:grid;
-place-items:center;
+width:230px;height:230px;margin:55px auto 35px;
+border:2px solid #21baff;border-radius:50%;
+display:grid;place-items:center;
 box-shadow:0 0 30px #008cff,inset 0 0 30px #008cff;
-animation:pulse 3s infinite;
-position:relative;
+animation:pulse 3s infinite;position:relative;
 }
 .core:before,.core:after{
-content:"";
-position:absolute;
-border:1px solid #1cbaff;
-border-radius:50%;
-inset:13px;
+content:"";position:absolute;border:1px solid #1cbaff;
+border-radius:50%;inset:13px;
 animation:spin 12s linear infinite;
 }
-.core:after{
-inset:30px;
-animation-direction:reverse;
-animation-duration:8s;
-}
-.inner{
-font-size:21px;
-letter-spacing:5px;
-text-shadow:0 0 15px #00aaff;
-}
-@keyframes pulse{
-50%{box-shadow:0 0 65px #00aaff,inset 0 0 45px #008cff}
-}
-@keyframes spin{
-to{transform:rotate(360deg)}
-}
-#status{
-font-size:12px;
-letter-spacing:3px;
-margin:20px;
-}
+.core:after{inset:30px;animation-direction:reverse;animation-duration:8s}
+.inner{font-size:21px;letter-spacing:5px;text-shadow:0 0 15px #00aaff}
+@keyframes pulse{50%{box-shadow:0 0 65px #00aaff,inset 0 0 45px #008cff}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#status{font-size:12px;letter-spacing:3px;margin:20px}
 input{
-width:100%;
-padding:16px;
-background:#071a2c;
-border:1px solid #168dcc;
-border-radius:12px;
-color:white;
-font-size:16px;
+width:100%;padding:16px;background:#071a2c;
+border:1px solid #168dcc;border-radius:12px;color:white;font-size:16px;
 }
 button{
-padding:14px 20px;
-margin:8px 3px;
-border-radius:10px;
-border:1px solid #4acbff;
-background:#087cbb;
-color:white;
-font-size:15px;
+padding:14px 20px;margin:8px 3px;border-radius:10px;
+border:1px solid #4acbff;background:#087cbb;color:white;font-size:15px;
 }
-button:active{background:#00aaff}
-#reply{
-color:white;
-line-height:1.6;
-margin:25px auto;
-max-width:500px;
-min-height:45px;
-}
+#reply{color:white;line-height:1.6;margin:25px auto;max-width:500px;min-height:45px;overflow-wrap:anywhere}
 </style>
 </head>
 
@@ -107,9 +56,7 @@ min-height:45px;
 <div class="sub">PERSONAL AI SYSTEM</div>
 <div id="clock"></div>
 
-<div class="core">
-<div class="inner">JARVIS</div>
-</div>
+<div class="core"><div class="inner">JARVIS</div></div>
 
 <div id="status">SYSTEM ONLINE</div>
 
@@ -131,14 +78,11 @@ setInterval(clock,1000);
 
 function speak(text){
 if(!("speechSynthesis" in window))return;
-
 speechSynthesis.cancel();
-
 let u = new SpeechSynthesisUtterance(text);
 u.lang = "da-DK";
 u.rate = 0.95;
 u.pitch = 0.9;
-
 speechSynthesis.speak(u);
 }
 
@@ -151,54 +95,47 @@ try{
 
 const response = await fetch("/.netlify/functions/chat",{
 method:"POST",
-headers:{
-"Content-Type":"application/json"
-},
-body:JSON.stringify({
-message:text
-})
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:text})
 });
 
 const data = await response.json();
 
 if(!response.ok){
-throw new Error(data.error || "AI-forbindelsesfejl");
+throw new Error(data.error || "HTTP-fejl " + response.status);
+}
+
+if(!data.reply){
+throw new Error("AI'en returnerede ikke noget svar.");
 }
 
 $("reply").textContent = data.reply;
 speak(data.reply);
-
 $("status").textContent = "SYSTEM ONLINE";
 
 }catch(error){
 
-$("reply").textContent =
-"Beklager Svend. Jeg kunne ikke få forbindelse til min AI.";
-
+$("reply").textContent = "Fejl: " + error.message;
 $("status").textContent = "FORBINDELSESFEJL";
+console.error("JARVIS:",error);
 
-console.error(error);
 }
 }
 
 function sendMessage(){
-
 let v = $("message").value.trim();
-
 if(!v)return;
-
 $("message").value = "";
 respond(v);
 }
 
 function listen(){
 
-let R = window.SpeechRecognition ||
-window.webkitSpeechRecognition;
+let R = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if(!R){
-$("status").textContent =
-"STEMMEGENKENDELSE IKKE UNDERSTØTTET";
+$("status").textContent = "MIKROFON IKKE UNDERSTØTTET";
+$("reply").textContent = "Safari understøtter muligvis ikke stemmegenkendelse.";
 return;
 }
 
@@ -206,24 +143,22 @@ let r = new R();
 r.lang = "da-DK";
 r.interimResults = false;
 
-r.onstart = () => {
-$("status").textContent = "JARVIS LYTTER";
-};
+r.onstart = () => $("status").textContent = "JARVIS LYTTER";
 
 r.onresult = e => {
-let v = e.results[0][0].transcript;
-$("message").value = v;
+$("message").value = e.results[0][0].transcript;
 sendMessage();
+};
+
+r.onerror = e => {
+$("status").textContent = "MIKROFONFEJL";
+$("reply").textContent = "Mikrofonfejl: " + e.error;
 };
 
 r.onend = () => {
 if($("status").textContent === "JARVIS LYTTER"){
 $("status").textContent = "SYSTEM ONLINE";
 }
-};
-
-r.onerror = () => {
-$("status").textContent = "MIKROFONFEJL";
 };
 
 r.start();
