@@ -16,26 +16,34 @@ export default async (req) => {
       });
     }
 
+    const apiKey = process.env.GROQ_API_KEY;
+
+    if (!apiKey) {
+      throw new Error("GROQ_API_KEY mangler i Netlify.");
+    }
+
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
+          "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
+          model: "openai/gpt-oss-120b",
           messages: [
             {
               role: "system",
-              content: "Du er JARVIS, en intelligent personlig AI-assistent. Du taler altid dansk, kalder brugeren Svend og svarer naturligt og hjælpsomt."
+              content: "Du er JARVIS, en intelligent personlig AI-assistent. Du taler altid dansk, kalder brugeren Svend og svarer naturligt, venligt og hjælpsomt. Giv korte og præcise svar."
             },
             {
               role: "user",
               content: message
             }
-          ]
+          ],
+          temperature: 0.7,
+          max_tokens: 1000
         })
       }
     );
@@ -44,8 +52,9 @@ export default async (req) => {
 
     if (!response.ok) {
       console.error("Groq fejl:", data);
+
       return new Response(JSON.stringify({
-        error: "AI-fejl: " + (data.error?.message || "Ukendt fejl")
+        error: data.error?.message || "Groq AI kunne ikke svare."
       }), {
         status: 500,
         headers: { "Content-Type": "application/json" }
@@ -59,9 +68,10 @@ export default async (req) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("JARVIS fejl:", error);
+
     return new Response(JSON.stringify({
-      error: "Kunne ikke kontakte AI'en."
+      error: error.message || "Ukendt AI-fejl."
     }), {
       status: 500,
       headers: { "Content-Type": "application/json" }
