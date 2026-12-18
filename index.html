@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#020914">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:radial-gradient(ellipse at center,#092844,#020711 75%);
+color:#64d9ff;font-family:Arial,sans-serif;
+min-height:100vh;text-align:center;padding:25px 18px;
+}
+h1{letter-spacing:10px;text-shadow:0 0 20px #00aaff}
+.sub{font-size:11px;letter-spacing:4px;color:#75bfe8}
+#clock{margin-top:20px;color:#b8eaff}
+.core{
+width:230px;height:230px;margin:55px auto 35px;
+border:2px solid #21baff;border-radius:50%;
+display:grid;place-items:center;
+box-shadow:0 0 30px #008cff,inset 0 0 30px #008cff;
+animation:pulse 3s infinite;
+position:relative;
+}
+.core:before,.core:after{
+content:"";position:absolute;border:1px solid #1cbaff;
+border-radius:50%;inset:13px;
+animation:spin 12s linear infinite;
+}
+.core:after{inset:30px;animation-direction:reverse;animation-duration:8s}
+.inner{font-size:21px;letter-spacing:5px;text-shadow:0 0 15px #00aaff}
+@keyframes pulse{50%{box-shadow:0 0 65px #00aaff,inset 0 0 45px #008cff}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#status{font-size:12px;letter-spacing:3px;margin:20px}
+input{
+width:100%;padding:16px;background:#071a2c;
+border:1px solid #168dcc;border-radius:12px;color:white;font-size:16px;
+}
+button{
+padding:14px 20px;margin:8px 3px;border-radius:10px;
+border:1px solid #4acbff;background:#087cbb;color:white;font-size:15px;
+}
+#reply{color:white;line-height:1.6;margin:25px auto;max-width:500px;min-height:45px}
+</style>
+</head>
+<body>
+<h1>J.A.R.V.I.S</h1>
+<div class="sub">PERSONAL AI SYSTEM</div>
+<div id="clock"></div>
+<div class="core"><div class="inner">JARVIS</div></div>
+<div id="status">SYSTEM ONLINE</div>
+<input id="message" placeholder="Skriv til JARVIS..." />
+<button onclick="sendMessage()">SEND</button>
+<button onclick="listen()">🎙 TAL</button>
+<div id="reply">Goddag Svend. JARVIS er klar.</div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+function clock(){
+$("clock").textContent=new Date().toLocaleString("da-DK");
+}
+clock();setInterval(clock,1000);
+
+function speak(text){
+if(!("speechSynthesis" in window))return;
+speechSynthesis.cancel();
+let u=new SpeechSynthesisUtterance(text);
+u.lang="da-DK";u.rate=.95;
+speechSynthesis.speak(u);
+}
+
+function respond(text){
+let t=text.toLowerCase(),a;
+if(t.includes("hej"))a="Goddag Svend. Hvad kan jeg hjælpe dig med?";
+else if(t.includes("hvad hedder jeg"))a="Du hedder Svend.";
+else if(t.includes("klokken"))a="Klokken er "+new Date().toLocaleTimeString("da-DK");
+else if(t.includes("dato"))a="I dag er det "+new Date().toLocaleDateString("da-DK");
+else if(t.includes("hvem er du"))a="Jeg er JARVIS, din personlige assistent, Svend.";
+else a="Jeg er klar til at hjælpe dig, Svend. Min AI-forbindelse skal stadig installeres.";
+$("reply").textContent=a;
+speak(a);
+}
+
+function sendMessage(){
+let v=$("message").value.trim();
+if(!v)return;
+respond(v);$("message").value="";
+}
+
+function listen(){
+let R=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!R){$("status").textContent="Stemmegenkendelse understøttes ikke";return}
+let r=new R();r.lang="da-DK";
+r.onstart=()=>$("status").textContent="JARVIS LYTTER";
+r.onresult=e=>{let v=e.results[0][0].transcript;$("message").value=v;respond(v)};
+r.onend=()=>$("status").textContent="SYSTEM ONLINE";
+r.onerror=()=>$("status").textContent="MIKROFONFEJL";
+r.start();
+}
+$("message").addEventListener("keydown",e=>{
+if(e.key==="Enter")sendMessage();
+});
+</script>
+</body>
+</html>
