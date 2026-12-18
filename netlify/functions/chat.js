@@ -16,14 +16,14 @@ export default async (req) => {
       });
     }
 
-    const apiKey = process.env.GROQ_API_KEY;
+    const apiKey = process.env.OPENAI_API_KEY;
 
     if (!apiKey) {
-      throw new Error("GROQ_API_KEY mangler i Netlify.");
+      throw new Error("OPENAI_API_KEY mangler i Netlify.");
     }
 
     const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
+      "https://api.openai.com/v1/responses",
       {
         method: "POST",
         headers: {
@@ -31,19 +31,10 @@ export default async (req) => {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          model: "openai/gpt-oss-120b",
-          messages: [
-            {
-              role: "system",
-              content: "Du er JARVIS, en intelligent personlig AI-assistent. Du taler altid dansk, kalder brugeren Svend og svarer naturligt, venligt og hjælpsomt. Giv korte og præcise svar."
-            },
-            {
-              role: "user",
-              content: message
-            }
-          ],
-          temperature: 0.7,
-          max_tokens: 1000
+          model: "gpt-4.1-mini",
+          instructions: "Du er JARVIS, en intelligent personlig AI-assistent. Du taler altid dansk, kalder brugeren Svend og svarer naturligt, venligt og hjælpsomt. Giv korte og præcise svar.",
+          input: message,
+          max_output_tokens: 1000
         })
       }
     );
@@ -51,19 +42,27 @@ export default async (req) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Groq fejl:", data);
+      console.error("OpenAI fejl:", data);
 
       return new Response(JSON.stringify({
-        error: data.error?.message || "Groq AI kunne ikke svare."
+        error: data.error?.message || "OpenAI kunne ikke svare."
       }), {
         status: 500,
         headers: { "Content-Type": "application/json" }
       });
     }
 
-    return new Response(JSON.stringify({
-      reply: data.choices[0].message.content
-    }), {
+    const reply = data.output
+      ?.flatMap(item => item.content || [])
+      .filter(item => item.type === "output_text")
+      .map(item => item.text)
+      .join("\n");
+
+    if (!reply) {
+      throw new Error("OpenAI returnerede ikke noget svar.");
+    }
+
+    return new Response(JSON.stringify({ reply }), {
       headers: { "Content-Type": "application/json" }
     });
 
