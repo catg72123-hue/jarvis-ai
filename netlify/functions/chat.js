@@ -13,57 +13,54 @@ export default async (req) => {
 
   try {
     const { message } = await req.json();
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
-      throw new Error("GEMINI_API_KEY mangler i Netlify.");
-    }
 
     if (!message || typeof message !== "string") {
       throw new Error("Skriv en besked først.");
     }
 
+    const token = process.env.CLOUDFLARE_API_TOKEN;
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+
+    if (!token) throw new Error("Cloudflare API-token mangler.");
+    if (!accountId) throw new Error("Cloudflare Account ID mangler.");
+
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/meta/llama-3.1-8b-instruct`,
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          system_instruction: {
-            parts: [{
-              text: "Du er JARVIS, en intelligent personlig AI-assistent inspireret af Iron Man. Tal altid dansk, kald brugeren Svend, vær venlig, intelligent og svar naturligt og præcist."
-            }]
-          },
-          contents: [{
-            role: "user",
-            parts: [{ text: message }]
-          }],
-          generationConfig: {
-            maxOutputTokens: 1000,
-            temperature: 0.7
-          }
+          messages: [
+            {
+              role: "system",
+              content: "Du er JARVIS, en intelligent personlig AI-assistent inspireret af Iron Man. Du taler altid dansk, kalder brugeren Svend og svarer naturligt, venligt og præcist."
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ]
         })
       }
     );
 
     const data = await response.json();
 
-    if (!response.ok) {
+    if (!response.ok || !data.success) {
+      console.error("Cloudflare fejl:", data);
       throw new Error(
-        data.error?.message || "Gemini kunne ikke svare."
+        data.errors?.map(e => e.message).join(", ") ||
+        "Cloudflare kunne ikke svare."
       );
     }
 
-    const reply = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("")
-      .trim();
+    const reply = data.result?.response;
 
     if (!reply) {
-      throw new Error("Gemini returnerede ikke noget svar.");
+      throw new Error("JARVIS modtog ikke noget svar.");
     }
 
     return new Response(
