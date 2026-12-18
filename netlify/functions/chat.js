@@ -8,7 +8,9 @@ export default async (req) => {
     const { message } = await req.json();
 
     if (!message) {
-      return new Response(JSON.stringify({ error: "Skriv en besked" }), {
+      return new Response(JSON.stringify({
+        error: "Du har ikke skrevet en besked."
+      }), {
         status: 400,
         headers: { "Content-Type": "application/json" }
       });
@@ -27,9 +29,12 @@ export default async (req) => {
           messages: [
             {
               role: "system",
-              content: "Du er JARVIS, en intelligent, venlig AI-assistent. Du taler altid dansk. Du kalder brugeren Svend. Du svarer naturligt og hjælpsomt."
+              content: "Du er JARVIS, en intelligent personlig AI-assistent. Du taler altid dansk, kalder brugeren Svend og svarer naturligt og hjælpsomt."
             },
-            { role: "user", content: message }
+            {
+              role: "user",
+              content: message
+            }
           ]
         })
       }
@@ -38,7 +43,10 @@ export default async (req) => {
     const data = await response.json();
 
     if (!response.ok) {
-      return new Response(JSON.stringify({ error: "AI-fejl: " + (data.error?.message || "Ukendt fejl") }), {
+      console.error("Groq fejl:", data);
+      return new Response(JSON.stringify({
+        error: "AI-fejl: " + (data.error?.message || "Ukendt fejl")
+      }), {
         status: 500,
         headers: { "Content-Type": "application/json" }
       });
@@ -51,7 +59,10 @@ export default async (req) => {
     });
 
   } catch (error) {
-    return new Response(JSON.stringify({ error: "Kunne ikke kontakte JARVIS AI" }), {
+    console.error(error);
+    return new Response(JSON.stringify({
+      error: "Kunne ikke kontakte AI'en."
+    }), {
       status: 500,
       headers: { "Content-Type": "application/json" }
     });
